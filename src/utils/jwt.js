@@ -23,10 +23,12 @@ export function hashRefreshToken(rawToken) {
 export const REFRESH_COOKIE_NAME = 'aashray_refresh_token';
 
 export function getRefreshCookieOptions() {
+  const useCrossSiteCookie =
+    env.isProd || env.allowedOrigins.some((origin) => origin.startsWith('https://'));
   return {
     httpOnly: true,
-    secure: env.isProd,
-    sameSite: env.isProd ? 'strict' : 'lax',
+    secure: useCrossSiteCookie,
+    sameSite: useCrossSiteCookie ? 'none' : 'lax',
     path: '/api',
     maxAge: env.jwt.refreshExpiresDays * 24 * 60 * 60 * 1000,
   };
@@ -37,10 +39,6 @@ export function setRefreshCookie(res, rawToken) {
 }
 
 export function clearRefreshCookie(res) {
-  res.clearCookie(REFRESH_COOKIE_NAME, {
-    httpOnly: true,
-    secure: env.isProd,
-    sameSite: env.isProd ? 'strict' : 'lax',
-    path: '/api',
-  });
+  const { maxAge: _maxAge, ...clearOpts } = getRefreshCookieOptions();
+  res.clearCookie(REFRESH_COOKIE_NAME, clearOpts);
 }

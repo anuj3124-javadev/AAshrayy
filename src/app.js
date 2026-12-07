@@ -37,6 +37,18 @@ import tenantRoutes from './routes/tenant.routes.js';
 import ownerRoutes from './routes/owner.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 
+export const corsOptions = {
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    const normalized = origin.replace(/\/+$/, '');
+    if (env.allowedOrigins.includes(normalized)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  credentials: true,
+};
+
 export function createApp() {
   validateEnv();
 
@@ -49,12 +61,7 @@ export function createApp() {
     })
   );
 
-  app.use(
-    cors({
-      origin: env.clientUrl,
-      credentials: true,
-    })
-  );
+  app.use(cors(corsOptions));
 
   app.use(cookieParser());
   app.use(express.json({ limit: '2mb' }));

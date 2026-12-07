@@ -30,11 +30,23 @@ export function validateEnv() {
   }
 }
 
+function parseAllowedOrigins(rawValue) {
+  return String(rawValue || '')
+    .split(',')
+    .map((item) => item.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+const configuredOrigins = parseAllowedOrigins(process.env.CLIENT_URL || 'http://localhost:5173');
+const extraOrigins = parseAllowedOrigins(process.env.CORS_ORIGINS || '');
+const allowedOrigins = Array.from(new Set([...configuredOrigins, ...extraOrigins]));
+
 export const env = {
   port: Number(process.env.PORT || 5000),
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: configuredOrigins[0] || 'http://localhost:5173',
+  allowedOrigins: allowedOrigins.length > 0 ? allowedOrigins : ['http://localhost:5173'],
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
   db: {
     host: process.env.DB_HOST || '127.0.0.1',

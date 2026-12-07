@@ -6,6 +6,7 @@ import path from 'node:path';
 import test, { after, before } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { env } from '../src/config/env.js';
 import { pool } from '../src/db/pool.js';
 import { seedDatabase } from '../src/db/seed.js';
 
@@ -47,6 +48,22 @@ test('GET /api/v1/health returns healthy status', async () => {
   const res = await request(app).get('/api/v1/health');
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.success, true);
+});
+
+test('CORS allows normalized configured origin without trailing slash and blocks disallowed origin', async () => {
+  const allowedOrigin = env.allowedOrigins[0];
+  const okPreflight = await request(app)
+    .options('/api/v1/auth/register')
+    .set('Origin', allowedOrigin)
+    .set('Access-Control-Request-Method', 'POST');
+  assert.equal(okPreflight.statusCode, 204);
+  assert.equal(okPreflight.headers['access-control-allow-origin'], allowedOrigin);
+  assert.equal(okPreflight.headers['access-control-allow-credentials'], 'true');
+
+  const blockedRes = await request(app)
+    .get('/api/v1/locations')
+    .set('Origin', 'https://unauthorized-origin.example.com');
+  assert.equal(blockedRes.headers['access-control-allow-origin'], undefined);
 });
 
 test('Locations & categories return Noida, Ghaziabad, and all 12 residential categories', async () => {
