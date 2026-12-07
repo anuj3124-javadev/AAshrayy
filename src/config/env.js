@@ -54,6 +54,7 @@ export const env = {
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD ?? '',
     name: process.env.DB_NAME || 'aashray_db',
+    ssl: String(process.env.DB_SSL || '').toLowerCase() === 'true',
   },
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET,
